@@ -1,12 +1,14 @@
 package com.sanggi.ttlreader.ui
 
 import android.net.Uri
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
@@ -16,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanggi.ttlreader.data.NovelBook
@@ -25,7 +26,8 @@ import com.sanggi.ttlreader.data.NovelBook
 @Composable
 fun LibraryScreen(
     appState: ReaderAppState,
-    onPickTxtFile: () -> Unit,
+    onPickTxtFiles: () -> Unit,
+    onPickFolder: () -> Unit,
     onOpenBook: (Uri) -> Unit,
     onDeleteBook: (String) -> Unit,
     onOpenSettings: () -> Unit
@@ -51,11 +53,19 @@ fun LibraryScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onPickTxtFile,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("TXT 소설 열기") }
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FloatingActionButton(
+                    onClick = onPickFolder,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Icon(Icons.Default.CreateNewFolder, contentDescription = "폴더 전체 불러오기")
+                }
+                ExtendedFloatingActionButton(
+                    onClick = onPickTxtFiles,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text("TXT 열기") }
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -97,10 +107,17 @@ fun LibraryScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(onClick = onPickTxtFile) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("TXT 파일 선택하기")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onPickFolder) {
+                            Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("폴더 전체 불러오기")
+                        }
+                        Button(onClick = onPickTxtFiles) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("파일 선택")
+                        }
                     }
                 }
             } else {
@@ -110,12 +127,25 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        Text(
-                            text = "최근 읽은 소설 (${appState.books.size})",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "내 서재 (${appState.books.size}권)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = onPickFolder,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("폴더 추가", fontSize = 12.sp)
+                            }
+                        }
                     }
                     items(appState.books, key = { it.uriString }) { book ->
                         BookRowCard(
@@ -150,10 +180,15 @@ private fun BookRowCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.basicMarquee()
                     )
+                    val sub = if (book.totalParagraphs <= 0) {
+                        "터치하면 바로 불러와 읽습니다"
+                    } else {
+                        "${book.lastParagraphIndex + 1} / ${book.totalParagraphs} 문단 ($pct%) · ${book.encodingName}"
+                    }
                     Text(
-                        text = "${book.lastParagraphIndex + 1} / ${book.totalParagraphs} 문단 ($pct%) · ${book.encodingName}",
+                        text = sub,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

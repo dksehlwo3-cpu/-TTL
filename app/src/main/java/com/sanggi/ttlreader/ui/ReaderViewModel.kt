@@ -3,6 +3,7 @@ package com.sanggi.ttlreader.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.speech.tts.TextToSpeech
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -128,6 +129,108 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
             }
+        }
+    }
+
+    fun importFolder(treeUri: Uri) {
+        val app = getApplication<Application>()
+        runCatching {
+            app.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        viewModelScope.launch {
+            _appState.update { it.copy(isLoadingBook = true, errorMessage = null) }
+            val addedCount = withContext(Dispatchers.IO) {
+                val existingMap = storage.getBooks().associateBy { it.uriString }
+                val found = mutableListOf<NovelBook>()
+                val queue = ArrayDeque<String>()
+                queue.add(DocumentsContract.getTreeDocumentId(treeUri))
+                var depthGuard = 0
+                while (queue.isNotEmpty() && depthGuard < 30) {
+                    depthGuard++
+                    val parentDocId = queue.removeFirst()
+                    val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+                    val projection = arrayOf(
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE
+                    )
+                    runCatching {
+                        app.contentResolver.query(childrenUri, projection, null, null, null)?.use { c ->
+                            val idIdx = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                            val nameIdx = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                            val mimeIdx = c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                            while (c.moveToNext()) {
+                                val docId = c.getString(idIdx) ?: continue
+                                val name = c.getString(nameIdx) ?: continue
+                                val mime = c.getString(mimeIdx) ?: ""
+                                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                                    queue.add(docId)
+                                } else if (name.endsWith(".txt", ignoreCase = true) || mime == "text/plain") {
+                                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                                    val uriStr = docUri.toString()
+                                    if (!existingMap.containsKey(uriStr)) {
+                                        found += NovelBook(
+                                            uriString = uriStr,
+                                            title = name.removeSuffix(".txt").removeSuffix(".TXT"),
+                                            totalParagraphs = 0,
+                                            lastParagraphIndex = 0,
+                                            lastOpenedEpochMs = System.currentTimeMillis(),
+                                            encodingName = "대기"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                found.sortedBy { it.title }.reversed().forEach { storage.saveBook(it) }
+                found.size
+            }
+            _appState.update {
+                it.copy(
+                    books = storage.getBooks(),
+                    isLoadingBook = false,
+                    errorMessage = if (addedCount == 0) "새로 추가할 TXT 파일이 폴더에 없습니다." else null
+                )
+            }
+        }
+    }
+
+    fun importMultipleUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (uris.size == 1) return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            _appState.update { it.copy(isLoadingBook = true, errorMessage = null) }
+            withContext(Dispatchers.IO) {
+                val existing = storage.getBooks().map { it.uriString }.toSet()
+                uris.forEach { uri ->
+                    runCatching {
+                        app.contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    val uriStr = uri.toString()
+                    if (uriStr !in existing) {
+                        val name = TxtParser.readFileName(app, uri)
+                        storage.saveBook(
+                            NovelBook(
+                                uriString = uriStr,
+                                title = name,
+                                totalParagraphs = 0,
+                                lastParagraphIndex = 0,
+                                lastOpenedEpochMs = System.currentTimeMillis(),
+                                encodingName = "대기"
+                            )
+                        )
+                    }
+                }
+            }
+            _appState.update { it.copy(books = storage.getBooks(), isLoadingBook = false) }
         }
     }
 

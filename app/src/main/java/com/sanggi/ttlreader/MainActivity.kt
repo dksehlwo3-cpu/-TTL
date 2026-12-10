@@ -64,10 +64,20 @@ class MainActivity : ComponentActivity() {
             }
 
             val filePickerLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.OpenDocument()
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.openUri(uri) { showReader = true }
+                contract = ActivityResultContracts.OpenMultipleDocuments()
+            ) { uris ->
+                if (uris.size == 1) {
+                    viewModel.openUri(uris.first()) { showReader = true }
+                } else if (uris.size > 1) {
+                    viewModel.importMultipleUris(uris)
+                }
+            }
+
+            val folderPickerLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocumentTree()
+            ) { treeUri ->
+                if (treeUri != null) {
+                    viewModel.importFolder(treeUri)
                 }
             }
 
@@ -86,7 +96,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     LibraryScreen(
                         appState = appState,
-                        onPickTxtFile = { filePickerLauncher.launch(arrayOf("text/plain", "text/*")) },
+                        onPickTxtFiles = { filePickerLauncher.launch(arrayOf("text/plain", "text/*")) },
+                        onPickFolder = { folderPickerLauncher.launch(null) },
                         onOpenBook = { uri -> viewModel.openUri(uri) { showReader = true } },
                         onDeleteBook = viewModel::deleteBook,
                         onOpenSettings = { showSettingsSheet = true }

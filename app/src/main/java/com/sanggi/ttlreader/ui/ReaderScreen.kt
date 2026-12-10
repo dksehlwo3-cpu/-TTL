@@ -1,6 +1,7 @@
 package com.sanggi.ttlreader.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,9 +84,9 @@ fun ReaderScreen(
                     Text(
                         text = playback.book?.title ?: "상기TTL리더",
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
+                        modifier = Modifier.basicMarquee()
                     )
                 },
                 actions = {
