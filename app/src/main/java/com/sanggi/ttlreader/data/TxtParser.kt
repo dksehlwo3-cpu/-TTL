@@ -40,11 +40,7 @@ object TxtParser {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("파일을 열 수 없습니다.")
         val (text, encName) = decodeSmart(bytes)
-        val rawLines = text.replace("
-", "
-").replace('', '
-').split('
-')
+        val rawLines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
 
         val paragraphs = ArrayList<String>(rawLines.size / 2 + 16)
         val chapters = ArrayList<ChapterItem>()

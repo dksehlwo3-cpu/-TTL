@@ -93,7 +93,7 @@ fun LibraryScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                     text = "UTF-8 · EUC-KR 자동 인식, 읽던 위치 자동 저장, 오프라인 음성 3종 추천을 지원합니다.",
+                        text = "UTF-8 · EUC-KR 자동 인식, 읽던 위치 자동 저장, 오프라인 음성 3종 추천을 지원합니다.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
