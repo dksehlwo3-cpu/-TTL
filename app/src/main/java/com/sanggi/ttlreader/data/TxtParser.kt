@@ -16,10 +16,10 @@ data class ParsedNovel(
 
 object TxtParser {
 
-    private val dividerRegex = Regex("^[=\-*~#_·•◆◇■□★☆●○\s]{3,}$")
-    private val urlRegex = Regex("https?://\S+")
+    private val dividerRegex = Regex("^[=\\-*~#_·•◆◇■□★☆●○\\s]{3,}$")
+    private val urlRegex = Regex("https?://\\S+")
     private val chapterRegex = Regex(
-        "^(?:제?\s*\d+\s*[화장회부권편]|[\[(]?\d{1,4}\s*[화장회][\])]?|프롤로그|에필로그|외전|작가의\s*말|Prologue|Epilogue|Chapter\s+\d+).*$",
+        "^(?:제?\\s*\\d+\\s*[화장회부권편]|[\\[(]?\\d{1,4}\\s*[화장회][\\])]?|프롤로그|에필로그|외전|작가의\\s*말|Prologue|Epilogue|Chapter\\s+\\d+).*$",
         RegexOption.IGNORE_CASE
     )
 
@@ -80,11 +80,11 @@ object TxtParser {
         var result = text
         if (skipSymbols) {
             result = result
-                .replace(Regex("[=\-*~#_]{2,}"), " ")
-                .replace("「", """)
-                .replace("」", """)
-                .replace("『", """)
-                .replace("』", """)
+                .replace(Regex("[=\\-*~#_]{2,}"), " ")
+                .replace("「", "\"")
+                .replace("」", "\"")
+                .replace("『", "\"")
+                .replace("』", "\"")
         }
         for (r in rules) {
             if (r.target.isNotBlank()) {
